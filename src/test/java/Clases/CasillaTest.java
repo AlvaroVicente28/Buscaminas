@@ -32,8 +32,9 @@ public class CasillaTest {
   @Test 
   void testPonerNumeroNegativo() {
     Casilla casilla = new Casilla();
+    casilla.setNum(3);
     casilla.setNum(-1);
-    assertEquals(0, casilla.getNum());
+    assertEquals(3, casilla.getNum());
   }
 
   @Test 
@@ -41,6 +42,8 @@ public class CasillaTest {
     Casilla casilla = new Casilla();
     casilla.setNum(9);
     assertEquals(0, casilla.getNum());
+    casilla.setNum(8);
+    assertEquals(8, casilla.getNum());
   }
 
   @Test 
@@ -49,6 +52,14 @@ public class CasillaTest {
     casilla.setVisible();
     casilla.setNum(5);
     assertTrue(casilla.esVisible());
+    assertEquals(0, casilla.getNum());
+  }
+
+  @Test 
+  void testPonerNumeroEnBanderilla() {
+    Casilla casilla = new Casilla();
+    casilla.setBanderilla(true);
+    casilla.setNum(4);
     assertEquals(0, casilla.getNum());
   }
 
@@ -97,7 +108,15 @@ public class CasillaTest {
     assertFalse(casilla.esNumero());
     assertTrue(casilla.setVisible());
     assertTrue(casilla.esNumero());
+  }
+
+  @Test 
+  void testEsNumero0() {
+    Casilla casilla = new Casilla();
+    assertFalse(casilla.esNumero());
     casilla.setNum(0);
+    assertFalse(casilla.esNumero());
+    assertTrue(casilla.setVisible());
     assertFalse(casilla.esNumero());
   }
 
@@ -126,7 +145,7 @@ public class CasillaTest {
     Casilla casilla = new Casilla();
     casilla.setBanderilla(true);
     casilla.setMina(true);
-    assertTrue(casilla.hayMina());
+    assertFalse(casilla.hayMina());
     assertTrue(casilla.esBanderilla());
   }
 
@@ -164,9 +183,10 @@ public class CasillaTest {
     assertTrue(casilla.esVacia());
     casilla.setBanderilla(true);
     assertTrue(casilla.esVacia());
+    casilla.setBanderilla(false);
     casilla.setNum(5);
     assertFalse(casilla.esVacia());
-    casilla.setVisible();
+    casilla.setBanderilla(true);
     assertFalse(casilla.esVacia());
   }
 

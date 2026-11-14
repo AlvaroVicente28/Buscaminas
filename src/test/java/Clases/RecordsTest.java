@@ -22,7 +22,7 @@ public class RecordsTest {
   void testToInt() {
     assertEquals(0, Records.toInt("00:00"));
     assertEquals(65, Records.toInt("01:05"));
-    assertEquals(599, Records.toInt("09:59"));
+    assertEquals(659, Records.toInt("10:59"));
   }
   
   @Test 
@@ -37,7 +37,7 @@ public class RecordsTest {
   void testToStr() {
     assertEquals("00:00", Records.toStr(0));
     assertEquals("01:05", Records.toStr(65));
-    assertEquals("10:00", Records.toStr(600));
+    assertEquals("10:59", Records.toStr(659));
   }
 
   @Test 

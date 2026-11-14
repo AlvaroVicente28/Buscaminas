@@ -104,7 +104,9 @@ public class Casilla {
    * @param hayMina {@code true} para poner mina, {@code false} para quitarla
    */
   protected void setMina(boolean hayMina) { 
-    this.hayMina = hayMina;
+    if (esOculta()) {
+      this.hayMina = hayMina;
+    }
   }
 
   /**
@@ -122,7 +124,9 @@ public class Casilla {
    * @param numero nuevo número de la casilla
    */
   protected void setNum (int numero) {
-    this.minasVecinas = numero;
+    if (numero >= 0 && numero < 9 && esOculta()){
+      this.minasVecinas = numero;
+    }
   }
 
   /**

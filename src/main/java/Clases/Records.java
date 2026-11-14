@@ -88,7 +88,7 @@ public class Records {
   public enum Dificultad {
     FACIL(9, 10, 67), 
     NORMAL(16, 40, 38), 
-    DIFICIL(22, 99, 28);
+    DIFICIL(22, 99, 27);
 
     public final int tamano, minas, celda;
     
