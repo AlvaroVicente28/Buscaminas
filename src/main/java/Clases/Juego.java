@@ -6,12 +6,14 @@ import java.util.Collections;
 import java.util.LinkedList;
 import java.util.List;
 import java.util.Queue;
+import java.util.Random;
 
 public class Juego {
   private final Casilla[][] tablero;
   private final int casillasFin;
   private final int minas;
   private final List<Point> list;
+  private final Random random;
   private int banderillas;
   private boolean primerClick = true;
   private boolean terminado = false;
@@ -22,7 +24,17 @@ public class Juego {
    * @param tamano tamaño del tablero
    * @param minas número de minas
    */
-  public Juego(int tamano, int minas) {
+  public Juego(int tamano, int minas){
+    this(tamano, minas, new Random().nextLong());
+  }
+
+  /**
+   * Constructor con seed
+   * @param tamano tamaño del tablero
+   * @param minas número de minas
+   * @param seed seed de la partida
+   */
+  public Juego(int tamano, int minas, long seed) {
     if (minas <= 0){
       throw new IllegalArgumentException("Parámetros de juego inválidos: " + minas + " <= 0");
     }
@@ -37,6 +49,7 @@ public class Juego {
     banderillas = minas;
     casillasDespejadas = 0;
     list = new ArrayList<>();
+    random = new Random(seed);
     tablero = new Casilla[tamano][tamano]; //Inicializo el tablero
     for (int i = 0; i < tamano; i++) {
       for (int j = 0; j < tamano; j++) {
@@ -221,10 +234,10 @@ public class Juego {
    * Calcula las coordenadas de los vecinos de la {@code Casilla} (x,y)
    * @param fila coordenada y
    * @param columna coordenada x
-   * @return un {@code ArrayList<Point>} con las coordenadas de los vecinos de (x,y)
+   * @return un {@code List<Point>} con las coordenadas de los vecinos de (x,y)
    */
-  private ArrayList<Point> puntosVecinos (int fila, int columna){
-    ArrayList<Point> res = new ArrayList<>(); 
+  private List<Point> puntosVecinos (int fila, int columna){
+    List<Point> res = new ArrayList<>(); 
     for (int i = -1; i <= 1; i++){
       for (int j = -1; j <= 1; j++){
         if (esCasillaValida(fila + i, columna + j)){
@@ -239,10 +252,10 @@ public class Juego {
    * Calcula los vecinos de la {@code Casilla} (x,y)
    * @param fila coordenada y
    * @param columna coordenada x
-   * @return un {@code ArrayList<Casilla>} con las {@code Casilla} vecinas a (x,y)
+   * @return un {@code List<Casilla>} con las {@code Casilla} vecinas a (x,y)
    */
-  private ArrayList<Casilla> vecinos (int fila, int columna){
-    ArrayList<Casilla> res = new ArrayList<>(); 
+  private List<Casilla> vecinos (int fila, int columna){
+    List<Casilla> res = new ArrayList<>(); 
     for (Point punto : puntosVecinos(fila, columna)){
       res.add(tablero[punto.y][punto.x]);
     }
@@ -266,8 +279,8 @@ public class Juego {
    */
   private void ponerMinas() {
     for (int i = 0; i < minas;){
-      int fila = (int)(Math.random() * tablero.length);
-      int columna = (int)(Math.random() * tablero[0].length);
+      int fila = random.nextInt(tablero.length);
+      int columna = random.nextInt(tablero[0].length);
       if (!tablero[fila][columna].hayMina()) { //Casilla sin mina
         tablero[fila][columna].setMina(true);
         i++;
@@ -338,7 +351,7 @@ public class Juego {
   }
 
   /**
-   * Expande los huecos vacios. Las casillas depejadas se guardan en un {@code ArrayList}
+   * Expande los huecos vacios. Las casillas depejadas se guardan en una {@code List}
    * @param fila fila
    * @param columna columna
    * @see Juego#getList()
@@ -367,7 +380,7 @@ public class Juego {
 
   /**
    * Getter de list
-   * @return {@code ArrayList<int[]>} lista de las coordenadas de las casillas expandidas
+   * @return {@code List<Point>} lista de las coordenadas de las casillas expandidas
    */
   public List<Point> getList(){
     return Collections.unmodifiableList(list);

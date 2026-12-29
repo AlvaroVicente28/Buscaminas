@@ -149,7 +149,7 @@ public class Casilla {
       case OCULTA: return "#";
       case FALLO: return "X";
       case BANDERILLA: return "F";
-      default: return hayMina ? "*" : minasVecinas + "";
+      default: return hayMina ? "*" : (esVacia() ? "." : minasVecinas + "");
     }
   }
 
