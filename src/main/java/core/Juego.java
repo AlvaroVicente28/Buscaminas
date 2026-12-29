@@ -1,18 +1,18 @@
-package Clases;
+package core;
 
 import java.awt.Point;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.LinkedList;
 import java.util.List;
 import java.util.Queue;
 import java.util.Random;
 
+import core.Casilla.EstadoCasilla;
+
 public class Juego {
   private final Casilla[][] tablero;
   private final int casillasFin;
   private final int minas;
-  private final List<Point> list;
   private final Random random;
   private int banderillas;
   private boolean primerClick = true;
@@ -48,7 +48,6 @@ public class Juego {
     casillasFin = tamano * tamano - minas;
     banderillas = minas;
     casillasDespejadas = 0;
-    list = new ArrayList<>();
     random = new Random(seed);
     tablero = new Casilla[tamano][tamano]; //Inicializo el tablero
     for (int i = 0; i < tamano; i++) {
@@ -59,25 +58,28 @@ public class Juego {
   }
 
   /**
-   * Despejar la {@code Casilla} (x,y)
+   * Despeja la {@link Casilla} (x,y) y devuelve la jugada
    * @param fila coordenada y
    * @param columna coordenada x
-   * @return {@code Resultado.NADA} si no se ha hecho nada <br>
-   * {@code Resultado.DERROTA} si se ha despejado una mina <br>
-   * {@code Resultado.VICTORIA} si se ha ganado la partida <br>
-   * {@code Resultado.SEGUIR} si solo se ha despejado una casilla <br>
-   * {@code Resultado.HUECO} si se ha despejado varias casillas al pulsar un hueco
+   * @return una {@link Jugada} con el {@link Resultado} y la lista de puntos despejados:
+   * <ul>
+   *   <li>{@code Resultado.NADA} si no se ha hecho nada</li>
+   *   <li>{@code Resultado.DERROTA} si se ha despejado una mina</li>
+   *   <li>{@code Resultado.VICTORIA} si se ha ganado la partida</li>
+   *   <li>{@code Resultado.HUECO} si se ha despejado varias casillas al pulsar un hueco</li>
+   *   <li>{@code Resultado.SEGUIR} si solo se ha despejado una casilla</li>
+   * </ul>
    */
-  public Resultado clickDesp(int fila, int columna) {
-    list.clear();
+  public Jugada clickDesp(int fila, int columna) {
+    List<Point> despejadas = new ArrayList<>();
     Casilla casilla = getCasilla(fila, columna); 
     //Caso en el que se pulsa una casilla no valida para despejar
     if (!casilla.esOculta() || terminado){
-      return Resultado.NADA;
+      return new Jugada(Resultado.NADA, despejadas);
     }
     //Caso en el que se pulsa una mina
-    if (derrota(casilla)){
-      return Resultado.DERROTA;
+    if (derrota(casilla, despejadas)){
+      return new Jugada(Resultado.DERROTA, despejadas);
     }
     //Se genera el tablero con el primer click para que no puedas pulsar una mina al inicio
     if (primerClick){ 
@@ -88,25 +90,25 @@ public class Juego {
       ponerNumeros();
     }
     despejarCasilla(casilla);
-    list.add(new Point(columna, fila));
+    despejadas.add(new Point(columna, fila));
     //Caso en el que se pulsa una casilla con un hueco
     if (casilla.esVacia()){
-      expandirHuecos(fila, columna);
+      expandirHuecos(fila, columna, despejadas);
       if (victoria()){
-        return Resultado.VICTORIA;
+        return new Jugada(Resultado.VICTORIA, despejadas);
       }
-      return Resultado.HUECO;
+      return new Jugada(Resultado.HUECO, despejadas);
     }
     //Caso en el que se gane la partida
     if (victoria()){
-      return Resultado.VICTORIA;
+      return new Jugada(Resultado.VICTORIA, despejadas);
     }
     //Caso en el que se pulsa una casilla normal
-    return Resultado.SEGUIR;
+    return new Jugada(Resultado.SEGUIR, despejadas);
   }
 
   /**
-   * Click para poner o quitar una banderilla de una {@code Casilla}
+   * Click para poner o quitar una banderilla de una {@link Casilla}
    * @param fila coordenada y
    * @param columna coordenada x
    * @return {@code true} si pone o quita la banderilla, {@code false} e.o.c
@@ -137,32 +139,35 @@ public class Juego {
    * Click para despejar adyacentes si la casilla (x,y) ya tiene todas sus minas localizadas
    * @param fila coordenada y
    * @param columna coordenada x
-   * @return {@code Resultado.NADA} si no se ha hecho nada <br>
-   * {@code Resultado.DERROTA} si se ha despejado una mina <br>
-   * {@code Resultado.VICTORIA} si se ha ganado la partida <br>
-   * {@code Resultado.HUECO} si se ha despejado alguna casilla
+   * @return una {@link Jugada} con el {@link Resultado} y la lista de puntos despejados:
+   * <ul>
+   *   <li>{@code Resultado.NADA} si no se ha hecho nada</li>
+   *   <li>{@code Resultado.DERROTA} si se ha despejado una mina</li>
+   *   <li>{@code Resultado.VICTORIA} si se ha ganado la partida</li>
+   *   <li>{@code Resultado.HUECO} si se ha despejado alguna casilla</li>
+   * </ul>
    */
-  public Resultado clickCentral(int fila, int columna){
+  public Jugada clickCentral(int fila, int columna){
+    List<Point> despejadas = new ArrayList<>();
     Casilla casilla = getCasilla(fila, columna);
     int num = casilla.getNum();
-    list.clear();
     if (!casilla.esVisible() || num == 0 || num != contarBanderillas(fila, columna) || terminado){
-      return Resultado.NADA;
+      return new Jugada(Resultado.NADA, despejadas);
     }
     for (Point puntoVecino : puntosVecinos(fila, columna)){
       Casilla vecina = tablero[puntoVecino.y][puntoVecino.x];
       if (vecina.esOculta()){
-        if (derrota(vecina)){
-          return Resultado.DERROTA;
+        if (derrota(vecina, despejadas)){
+          return new Jugada(Resultado.DERROTA, despejadas);
         }
-        list.add(new Point(puntoVecino.x, puntoVecino.y));
+        despejadas.add(new Point(puntoVecino.x, puntoVecino.y));
         despejarCasilla(vecina);
         if (vecina.esVacia()){
-          expandirHuecos(puntoVecino.y, puntoVecino.x);
+          expandirHuecos(puntoVecino.y, puntoVecino.x, despejadas);
         }
       }
     }
-    return (victoria()) ? Resultado.VICTORIA : Resultado.HUECO;
+    return (victoria()) ? new Jugada(Resultado.VICTORIA, despejadas) : new Jugada(Resultado.HUECO, despejadas);
   }
 
   /**
@@ -182,10 +187,10 @@ public class Juego {
   }
 
   /**
-   * Devuelve la {@code Casilla} en la posicion (x,y)
+   * Devuelve la {@link Casilla} en la posicion (x,y)
    * @param fila coordenada y
    * @param columna coordenada x
-   * @return la {@code Casilla} en la posicion (x,y)
+   * @return la {@link Casilla} en la posicion (x,y)
    * @throws IndexOutOfBoundsException
    */
   protected Casilla getCasilla (int fila, int columna) {
@@ -209,11 +214,13 @@ public class Juego {
 
   /**
    * Comprueba si se ha perdido
+   * @param casilla {@link Casilla} a comprobar
+   * @param despejadas {@code List} con las casillas despejadas
    * @return {@code true} si se ha perdido, {@code false} e.o.c
    */
-  private boolean derrota (Casilla casilla){
+  private boolean derrota (Casilla casilla, List<Point> despejadas){
     if (casilla.hayMina()) {
-      despejarTablero();
+      despejarTablero(despejadas);
       terminado = true;
       return true;
     }
@@ -221,7 +228,7 @@ public class Juego {
   }
 
   /**
-   * Verifica si la {@code Casilla} (x,y) esta dentro de los limites del tablero
+   * Verifica si la {@link Casilla} (x,y) esta dentro de los limites del tablero
    * @param fila coordenada y
    * @param columna coordenada x
    * @return {@code true} si es válida, {@code false} e.o.c
@@ -231,7 +238,7 @@ public class Juego {
   }
 
   /**
-   * Calcula las coordenadas de los vecinos de la {@code Casilla} (x,y)
+   * Calcula las coordenadas de los vecinos de la {@link Casilla} (x,y)
    * @param fila coordenada y
    * @param columna coordenada x
    * @return un {@code List<Point>} con las coordenadas de los vecinos de (x,y)
@@ -249,10 +256,10 @@ public class Juego {
   }
 
   /**
-   * Calcula los vecinos de la {@code Casilla} (x,y)
+   * Calcula los vecinos de la {@link Casilla} (x,y)
    * @param fila coordenada y
    * @param columna coordenada x
-   * @return un {@code List<Casilla>} con las {@code Casilla} vecinas a (x,y)
+   * @return un {@code List<Casilla>} con las {@link Casilla} vecinas a (x,y)
    */
   private List<Casilla> vecinos (int fila, int columna){
     List<Casilla> res = new ArrayList<>(); 
@@ -263,7 +270,7 @@ public class Juego {
   }
 
   /**
-   * Rodea de minas alrededor de la {@code Casilla} (x,y). Si había minas, entonces se quitan
+   * Rodea de minas alrededor de la {@link Casilla} (x,y). Si había minas, entonces se quitan
    * @param fila coorednada y
    * @param columna coordenada x
    * @param caso
@@ -290,7 +297,7 @@ public class Juego {
 
   /**
    * Asigna numeros dependiendo de las minas de alrededor. 
-   * No se cuentan las {@code Casilla} con minas
+   * No se cuentan las {@link Casilla} con minas
    */
   private void ponerNumeros() {
     for (int i = 0; i < tablero.length; i++){
@@ -303,10 +310,10 @@ public class Juego {
   }
 
   /**
-   * Cuenta las minas alrededor de la {@code Casilla} (x,y)
+   * Cuenta las minas alrededor de la {@link Casilla} (x,y)
    * @param fila coordenada y
    * @param columna coordenada x
-   * @return número de minas alrededor de la {@code Casilla} (x,y)
+   * @return número de minas alrededor de la {@link Casilla} (x,y)
    */
   private int contarMinas(int fila, int columna) {
     int res = 0;
@@ -321,11 +328,11 @@ public class Juego {
   /**
    * Hace visible todo el tablero
    */
-  private void despejarTablero() {
+  private void despejarTablero(List<Point> despejadas) {
     for (int i = 0; i < tablero.length; i++){
       for (int j = 0; j < tablero[i].length; j++){
         if (!tablero[i][j].esVisible()){
-          list.add(new Point(j, i));
+          despejadas.add(new Point(j, i));
           tablero[i][j].setFallo(); //Caso en el que se haya puesto una banderilla incorrecta
         }
       }
@@ -333,8 +340,8 @@ public class Juego {
   }
 
   /**
-   * Hace visible la {@code Casilla} y aumenta casillasDespejadas
-   * @param casilla {@code Casilla} a despejar
+   * Hace visible la {@link Casilla} y aumenta casillasDespejadas
+   * @param casilla {@link Casilla} a despejar
    * @return {@code true} si no era visible, {@code false} e.o.c.
    * @see Casilla#setVisible()
    */
@@ -354,9 +361,8 @@ public class Juego {
    * Expande los huecos vacios. Las casillas depejadas se guardan en una {@code List}
    * @param fila fila
    * @param columna columna
-   * @see Juego#getList()
    */
-  private void expandirHuecos(int fila, int columna) {
+  private void expandirHuecos(int fila, int columna, List<Point> despejadas) {
     Queue<Point> cola = new LinkedList<>();
     cola.add(new Point(columna, fila));
     while (!cola.isEmpty()){
@@ -367,7 +373,7 @@ public class Juego {
           if (esCasillaValida(y, x)){
             Casilla casilla = tablero[y][x];
             if (despejarCasilla(casilla)) {
-              list.add(new Point(x, y));
+              despejadas.add(new Point(x, y));
               if (casilla.esVacia()) { //Se expande el hueco
                 cola.add(new Point(x, y));
               }             
@@ -376,14 +382,6 @@ public class Juego {
         }
       }
     }
-  }
-
-  /**
-   * Getter de list
-   * @return {@code List<Point>} lista de las coordenadas de las casillas expandidas
-   */
-  public List<Point> getList(){
-    return Collections.unmodifiableList(list);
   }
 
   /**
@@ -403,11 +401,42 @@ public class Juego {
   }
 
   /**
-   * Getter de terminado
+   * Getter para saber si la partida ha terminado
    * @return {@code true} si ha terminado la partida, {@code false} e.o.c
    */
   public boolean haTerminado(){
     return terminado;
+  }
+
+  /**
+   * Devuelve el número de minas vecinas que tiene la casilla en la posición (x,y)
+   * @param fila coordenada y
+   * @param columna coordenada x
+   * @return número de minas vecinas
+   */
+  public int getNum(int fila, int columna) {
+    return getCasilla(fila, columna).getNum();
+  }
+
+  /**
+   * Devuelve el estado de la casilla en la posición (x,y)
+   * @param fila coordenada y
+   * @param columna coordenada x
+   * @return {@link EstadoCasilla} estado
+   */
+  public EstadoCasilla getEstado(int fila, int columna) {
+    return getCasilla(fila, columna).getEstado();
+  }
+
+  /**
+   * Comprueba si la casilla en la posición (x,y) tiene una mina
+   * @param fila coordenada y
+   * @param columna coordenada x
+   * @return {@code true} si hay casilla, {@code false} e.o.c.
+   */
+  public boolean esMina(int fila, int columna) {
+    Casilla casilla = getCasilla(fila, columna);
+    return casilla.esVisible() && casilla.hayMina();
   }
 
   @Override 
@@ -431,5 +460,16 @@ public class Juego {
     HUECO,
     SEGUIR,
     NADA
+  }
+
+  /**
+   * Representa una jugada de buscaminas
+   * @param resultado {@link Resultado} de la jugada
+   * @param despejadas {@code List} de {@code Point} con las casillas despejadas en la jugada
+   */
+  public record Jugada(Resultado resultado, List<Point> despejadas) {
+    public Jugada {
+      despejadas = List.copyOf(despejadas);
+    }
   }
 }

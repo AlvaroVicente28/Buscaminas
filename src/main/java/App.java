@@ -1,11 +1,12 @@
 import javax.swing.SwingUtilities;
 
-import Clases.Tablero;
+import core.Records;
+import gui.BuscaminasGUI;
 
 public class App {
   public static void main(String[] args) {
     SwingUtilities.invokeLater(() -> {
-      new Tablero();
+      new BuscaminasGUI(new Records("records.txt"));
     });
   }
 }

@@ -1,4 +1,4 @@
-package Clases;
+package core;
 
 public class Casilla {
   private boolean hayMina;
@@ -38,9 +38,8 @@ public class Casilla {
   }
 
   /**
-   * Devuelve el estado de la casilla
-   * @return {@code EstadoCasilla} estado
-   * @see EstadoCasilla
+   * Devuelve el estado actual de la casilla
+   * @return {@link EstadoCasilla}
    */
   public EstadoCasilla getEstado(){
     return estado;
@@ -88,7 +87,7 @@ public class Casilla {
 
   //Setters
   /**
-   * Hace visible la casilla si su estado es {@code EstadoCasilla.OCULTA}
+   * Hace visible la casilla si su {@link EstadoCasilla} es {@code EstadoCasilla.OCULTA}
    * @return {@code true} si la casilla se ha hecho visible, {@code false} e.o.c
    */
   protected boolean setVisible() { 
@@ -130,7 +129,7 @@ public class Casilla {
   }
 
   /**
-   * Marca la casilla si tiene un fallo
+   * Marca la casilla si tiene un fallo. Si no hay fallo, la hace visible
    */
   protected void setFallo(){ 
     if (estado == EstadoCasilla.BANDERILLA){

@@ -11,15 +11,18 @@ Una implementación con interfaz gráfica para jugar al buscaminas hecha en Java
 |:---:|:---:|
 | <img src="docs/screenshot/Pantalla%20Inicial.png" alt="Pantalla de inicio" width="420"> | <img src="docs/screenshot/Partida.png" alt="Partida en curso" width="420"> |
 
+
 ## Descripción
 
 El juego consiste en despejar un tablero de casillas sin revelar ninguna mina. El juego termina al revelar todas las casillas sin minas sin detonar ninguna. Para ello, las casillas cuentan con un número que indica el número de minas adyacentes a la propia casilla.
+
 
 ## Controles
 
 - **Click izquierdo**: Despejar casilla.
 - **Click derecho**: Colocar/quitar banderilla.
 - **Click central**: Despejar vecinos si la casilla la tiene todos sus banderillas puestas.
+
 
 ## Características
 
@@ -28,22 +31,26 @@ El juego consiste en despejar un tablero de casillas sin revelar ninguna mina. E
 - **Registro** de **mejores tiempos**  por dificultad
 - Sistema de banderillas para marcar minas
 
+
 ## Recursos gráficos
 
 Las imágenes utilizadas en el juego (números, banderilla e icono de la aplicación) se encuentran en la carpeta `src/main/resources/Imagenes/` y son necesarias para la correcta ejecución del proyecto.
 
+
 ## Estructura
 
-- `src/main/java/Clases/Casilla.java` — Modelo de cada casilla del tablero
-- `src/main/java/Clases/Juego.java` — Lógica del juego
-- `src/main/java/Clases/Tablero.java` — Interfaz gráfica
-- `src/main/java/Clases/Records.java` — Gestor de los records en cada dificultad
-- `src/test/java/Clases/` — Tests
-- `src/main/java/App.java` — Main
+- `src/main/java/core/Casilla.java` — Modelo de cada casilla del tablero
+- `src/main/java/core/Juego.java` — Lógica del juego
+- `src/main/java/core/Records.java` — Gestor de los records en cada dificultad
+- `src/main/java/gui/Tablero.java` — Interfaz gráfica
+- `src/main/java/gui/Dificultad.java` — Enum para las 3 dificultades
 - `src/main/resources/Imagenes/` — Recursos gráficos del juego
+- `src/main/java/App.java` — Main
+- `src/test/java/core/` — Tests
 - `docs/screenshot/` — Imagenes pare el README
 - `records.txt` — Documento de texto con los records
 - `pom.xml` — Configuración de Maven
+
 
 ## Instalación y ejecución
 
@@ -59,6 +66,7 @@ O también:
 java -jar target/Buscaminas.jar
 ```
 
+
 ## Tests
 
 El proyecto incluye tests con JUnit 5 que cubren el modelo de casilla y el registro de récords. Para ejecutarlos:
@@ -68,9 +76,11 @@ El proyecto incluye tests con JUnit 5 que cubren el modelo de casilla y el regis
 ./mvnw test
 ```
 
+
 ## Licencia
 
 Distribuido bajo la licencia MIT. Consulta el archivo [LICENSE](LICENSE) para más información.
+
 
 ## Autor
 

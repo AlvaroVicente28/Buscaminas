@@ -1,4 +1,4 @@
-package Clases;
+package core;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -7,7 +7,7 @@ import java.nio.file.Path;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-import Clases.Records.Dificultad;
+import gui.Dificultad;
 
 public class RecordsTest {
 
@@ -57,30 +57,30 @@ public class RecordsTest {
   @Test
   void testPrimeroEsRecord() {
     Records records = new Records(ruta());
-    assertEquals("00:30", records.comprobarRecord(Dificultad.FACIL, 30));
+    records.registrarRecord(Dificultad.FACIL, 30);
     assertEquals(30, records.getRecord(Dificultad.FACIL));
   }
  
   @Test
   void testNoMejora() {
     Records records = new Records(ruta());
-    records.comprobarRecord(Dificultad.FACIL, 30);
-    assertEquals("00:30", records.comprobarRecord(Dificultad.FACIL, 45));
+    records.registrarRecord(Dificultad.FACIL, 30);
+    records.registrarRecord(Dificultad.FACIL, 45);
     assertEquals(30, records.getRecord(Dificultad.FACIL));
   }
  
   @Test
   void testMejora() {
     Records records = new Records(ruta());
-    records.comprobarRecord(Dificultad.FACIL, 30);
-    assertEquals("00:20", records.comprobarRecord(Dificultad.FACIL, 20));
+    records.registrarRecord(Dificultad.FACIL, 30);
+    records.registrarRecord(Dificultad.FACIL, 20);
     assertEquals(20, records.getRecord(Dificultad.FACIL));
   }
  
   @Test
   void testDificultadesSeparadas() {
     Records records = new Records(ruta());
-    records.comprobarRecord(Dificultad.FACIL, 30);
+    records.registrarRecord(Dificultad.FACIL, 30);
     assertEquals(-1, records.getRecord(Dificultad.NORMAL));
     assertEquals(-1, records.getRecord(Dificultad.DIFICIL));
     assertEquals(30, records.getRecord(Dificultad.FACIL));
@@ -89,7 +89,7 @@ public class RecordsTest {
   @Test
   void testMismoFichero() {
     Records primero = new Records(ruta());
-    primero.comprobarRecord(Dificultad.NORMAL, 95);
+    primero.registrarRecord(Dificultad.NORMAL, 95);
     Records segundo = new Records(ruta()); 
     assertEquals(95, segundo.getRecord(Dificultad.NORMAL));
   }

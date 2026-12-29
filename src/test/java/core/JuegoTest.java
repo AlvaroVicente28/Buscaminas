@@ -1,4 +1,4 @@
-package Clases;
+package core;
 
 import java.awt.Point;
 import java.util.ArrayList;
@@ -8,8 +8,9 @@ import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
 import org.junit.jupiter.api.Test;
-  
-import Clases.Juego.Resultado;
+
+import core.Juego.Jugada;
+import core.Juego.Resultado;
 
 public class JuegoTest {  
   private static final int SEED = 67;
@@ -42,7 +43,7 @@ public class JuegoTest {
   void testPrimerClick() {
     Juego juego = new Juego(TAMANO, MINAS, SEED);
     assertTrue(juego.getPrimerClick());
-    assertEquals(Resultado.HUECO, juego.clickDesp(PRIMER_CLICK.y, PRIMER_CLICK.x));
+    assertEquals(Resultado.HUECO, juego.clickDesp(PRIMER_CLICK.y, PRIMER_CLICK.x).resultado());
     assertTrue(juego.getCasilla(PRIMER_CLICK.y, PRIMER_CLICK.x).esVacia());
     assertFalse(juego.getPrimerClick());
     for (int i = -1; i <= 1; i++){
@@ -55,13 +56,14 @@ public class JuegoTest {
 
   @Test 
   void testPrimerClickList() {
-    Juego juego = partida();
+    Juego juego = new Juego(TAMANO, MINAS, SEED);
     Set<Point> esperado = new HashSet<>(List.of(new Point(1, 1), new Point(2, 1), new Point(3, 1), 
       new Point(1, 2), new Point(2, 2), new Point(3, 2), 
       new Point(1, 3), new Point(2, 3), new Point(3, 3), new Point(4, 3), 
       new Point(1, 4), new Point(2, 4), new Point(3, 4), new Point(4, 4)));
-    assertEquals(esperado, new HashSet<>(juego.getList()));
-    assertTrue(juego.getList().size() >= 9);
+    List<Point> lista = juego.clickDesp(PRIMER_CLICK.y, PRIMER_CLICK.x).despejadas();
+    assertEquals(esperado, new HashSet<>(lista));
+    assertTrue(lista.size() >= 9);
   }
 
   @Test 
@@ -79,7 +81,7 @@ public class JuegoTest {
   @Test 
   void testPrimerClickCentral() {
     Juego juego = new Juego(TAMANO, MINAS, SEED);
-    assertEquals(Resultado.NADA, juego.clickCentral(PRIMER_CLICK.y, PRIMER_CLICK.x));
+    assertEquals(Resultado.NADA, juego.clickCentral(PRIMER_CLICK.y, PRIMER_CLICK.x).resultado());
   }
 
   @Test 
@@ -118,26 +120,34 @@ public class JuegoTest {
 
   @Test 
   void testClickCasilla() { 
-    Juego juego = partida();
-    assertEquals(Resultado.NADA, juego.clickDesp(PRIMER_CLICK.y, PRIMER_CLICK.x));
-    assertEquals(Resultado.SEGUIR, juego.clickDesp(0, 2));
-    assertEquals(List.of(new Point(2, 0)), juego.getList());
-    assertEquals(Resultado.NADA, juego.clickDesp(0, 2));
-    assertEquals(new ArrayList<Point>(), juego.getList());
+    Juego juego = partida(); Jugada jugada;
+    assertEquals(Resultado.NADA, juego.clickDesp(PRIMER_CLICK.y, PRIMER_CLICK.x).resultado());
+
+    jugada = juego.clickDesp(0, 2);
+    assertEquals(Resultado.SEGUIR, jugada.resultado());
+    assertEquals(List.of(new Point(2, 0)), jugada.despejadas());
     assertEquals(1, juego.getCasilla(0, 2).getNum());
-    assertEquals(Resultado.SEGUIR, juego.clickDesp(1, 0));
+
+    jugada = juego.clickDesp(0, 2);
+    assertEquals(Resultado.NADA, jugada.resultado());
+    assertEquals(new ArrayList<Point>(), jugada.despejadas());
+    assertEquals(1, juego.getCasilla(0, 2).getNum());
+
+    jugada = juego.clickDesp(1, 0);
+    assertEquals(Resultado.SEGUIR, jugada.resultado());
+    assertEquals(List.of(new Point(0, 1)), jugada.despejadas());
     assertEquals(2, juego.getCasilla(1, 0).getNum());
-    assertEquals(List.of(new Point(0, 1)), juego.getList());
   }
 
   @Test 
   void testClickHueco() {
     Juego juego = partida();
     Set<Point> esperado = new HashSet<>(List.of(new Point(2, 0), new Point(3, 0), new Point(4, 0), new Point(4, 1)));
-    assertEquals(Resultado.HUECO, juego.clickDesp(0, 4));
-    assertEquals(esperado, new HashSet<Point>(juego.getList()));
-    assertEquals(Resultado.NADA, juego.clickDesp(0, 4));
-    assertEquals(Resultado.NADA, juego.clickDesp(0, 2));
+    Jugada jugada = juego.clickDesp(0, 4);
+    assertEquals(Resultado.HUECO, jugada.resultado());
+    assertEquals(esperado, new HashSet<Point>(jugada.despejadas()));
+    assertEquals(Resultado.NADA, juego.clickDesp(0, 4).resultado());
+    assertEquals(Resultado.NADA, juego.clickDesp(0, 2).resultado());
   }
 
   @Test 
@@ -178,9 +188,9 @@ public class JuegoTest {
   void testClickEnBanderilla() {
     Juego juego = partida();
     assertTrue(juego.clickBanderilla(0, 2));
-    assertEquals(Resultado.NADA, juego.clickDesp(0, 2));
+    assertEquals(Resultado.NADA, juego.clickDesp(0, 2).resultado());
     assertTrue(juego.clickBanderilla(0, 2));
-    assertEquals(Resultado.SEGUIR, juego.clickDesp(0, 2));
+    assertEquals(Resultado.SEGUIR, juego.clickDesp(0, 2).resultado());
   }
 
   @Test 
@@ -197,13 +207,14 @@ public class JuegoTest {
     Juego juego = partida();
     Set<Point> esperado = new HashSet<>(List.of(new Point(0, 0), new Point(1, 0), new Point(2, 0), new Point(3, 0), new Point(4, 0),
       new Point(0, 1), new Point(4, 1), new Point(0, 2), new Point(4, 2), new Point(0, 3), new Point(0, 4)));
-    assertEquals(Resultado.DERROTA, juego.clickDesp(POSICION_MINAS[0].y, POSICION_MINAS[0].x));
-    assertEquals(esperado, new HashSet<>(juego.getList()));
+    Jugada jugada = juego.clickDesp(POSICION_MINAS[0].y, POSICION_MINAS[0].x);
+    assertEquals(Resultado.DERROTA, jugada.resultado());
+    assertEquals(esperado, new HashSet<>(jugada.despejadas()));
     assertTrue(juego.haTerminado());
     for (int i = 0; i < TAMANO; i++){
       for (int j = 0; j < TAMANO; j++){
         assertTrue(juego.getCasilla(i, j).esVisible());
-        assertEquals(Resultado.NADA, juego.clickDesp(i, j));
+        assertEquals(Resultado.NADA, juego.clickDesp(i, j).resultado());
         assertFalse(juego.clickBanderilla(i, j));
       }
     }
@@ -214,7 +225,7 @@ public class JuegoTest {
     Juego juego = partida();
     juego.clickBanderilla(0, 2);
     juego.clickBanderilla(0, 1);
-    assertEquals(Resultado.DERROTA, juego.clickDesp(0, 0));
+    assertEquals(Resultado.DERROTA, juego.clickDesp(0, 0).resultado());
     assertTrue(juego.getCasilla(0, 2).esFallo());
     assertFalse(juego.getCasilla(0, 0).esFallo());
     assertFalse(juego.getCasilla(0, 1).esFallo());
@@ -231,7 +242,7 @@ public class JuegoTest {
     for (int i = 0; i < TAMANO && !juego.haTerminado(); i++){
       for (int j = 0; j < TAMANO && !juego.haTerminado(); j++){
         assertFalse(juego.haTerminado());
-        resultado = juego.clickDesp(i, j);
+        resultado = juego.clickDesp(i, j).resultado();
       }
     }
     assertEquals(Resultado.VICTORIA, resultado);
@@ -246,12 +257,14 @@ public class JuegoTest {
   @Test 
   void testClickCentral() {
     Juego juego = partida();
-    assertEquals(Resultado.NADA, juego.clickCentral(PRIMER_CLICK.y, PRIMER_CLICK.x));
-    assertEquals(Resultado.NADA, juego.clickCentral(3, 0));
+    assertEquals(Resultado.NADA, juego.clickCentral(PRIMER_CLICK.y, PRIMER_CLICK.x).resultado());
+    assertEquals(Resultado.NADA, juego.clickCentral(3, 0).resultado());
     juego.clickBanderilla(3, 0);
     assertEquals(1, juego.getCasilla(2, 1).getNum());
-    assertEquals(Resultado.HUECO, juego.clickCentral(2, 1));
-    assertEquals(new HashSet<Point>(List.of(new Point(0, 1), new Point(0, 2))), new HashSet<Point>(juego.getList()));
+
+    Jugada jugada = juego.clickCentral(2, 1);
+    assertEquals(Resultado.HUECO, jugada.resultado());
+    assertEquals(new HashSet<Point>(List.of(new Point(0, 1), new Point(0, 2))), new HashSet<Point>(jugada.despejadas()));
     assertTrue(juego.getCasilla(3, 0).esBanderilla());
   }
 
@@ -265,8 +278,9 @@ public class JuegoTest {
     Juego juego = partida();
     juego.clickBanderilla(0, 1);
     assertEquals(1, juego.getCasilla(1, 2).getNum());
-    assertEquals(Resultado.HUECO, juego.clickCentral(1, 2));
-    assertEquals(new HashSet<Point>(List.of(new Point(2, 0), new Point(3, 0), new Point(4, 0), new Point(4, 1))), new HashSet<Point>(juego.getList()));
+    Jugada jugada = juego.clickCentral(1, 2);
+    assertEquals(Resultado.HUECO, jugada.resultado());
+    assertEquals(new HashSet<Point>(List.of(new Point(2, 0), new Point(3, 0), new Point(4, 0), new Point(4, 1))), new HashSet<Point>(jugada.despejadas()));
   }
 
   @Test 
@@ -275,11 +289,11 @@ public class JuegoTest {
     assertEquals(2, juego.getCasilla(1, 1).getNum());
 
     juego.clickBanderilla(0, 0);
-    assertEquals(Resultado.NADA, juego.clickCentral(1, 1));
+    assertEquals(Resultado.NADA, juego.clickCentral(1, 1).resultado());
 
     juego.clickBanderilla(0, 1);
     juego.clickBanderilla(1, 0);
-    assertEquals(Resultado.NADA, juego.clickCentral(1, 1));
+    assertEquals(Resultado.NADA, juego.clickCentral(1, 1).resultado());
   }
 
   @Test 
@@ -287,7 +301,7 @@ public class JuegoTest {
     Juego juego = partida();
     juego.clickBanderilla(0, 2);
     assertEquals(1, juego.getCasilla(1, 2).getNum());
-    assertEquals(Resultado.DERROTA, juego.clickCentral(1, 2));
+    assertEquals(Resultado.DERROTA, juego.clickCentral(1, 2).resultado());
     assertTrue(juego.getCasilla(0, 2).esFallo());
     assertTrue(juego.haTerminado());
   }
@@ -302,7 +316,7 @@ public class JuegoTest {
     for (int i = 0; i < TAMANO && !juego.haTerminado(); i++){
       for (int j = 0; j < TAMANO && !juego.haTerminado(); j++){
         assertFalse(juego.haTerminado());
-        resultado = juego.clickCentral(i, j);
+        resultado = juego.clickCentral(i, j).resultado();
       }
     }
     assertEquals(Resultado.VICTORIA, resultado);

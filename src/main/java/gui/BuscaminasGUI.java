@@ -1,22 +1,30 @@
-package Clases;
+package gui;
 
 import javax.swing.*;
+
+import core.Juego;
+import core.Records;
+import core.Casilla.EstadoCasilla;
+import core.Juego.Jugada;
+
 import java.awt.*;
 import java.awt.event.*;
 import java.awt.image.BufferedImage;
 import java.util.HashMap;
+import java.util.List;
 
-import Clases.Juego.Resultado;
-import Clases.Records.Dificultad;
-
-public class Tablero {
+public class BuscaminasGUI {
   private static final Color VERDE_CLARITO = new Color(93, 209, 73);
+  private static final Color VERDE_CLARITO_HOVER = aclarar(VERDE_CLARITO, 0.15f);
   private static final Color VERDE_OSCURO = new Color(61, 167, 42);
+  private static final Color VERDE_OSCURO_HOVER = aclarar(VERDE_OSCURO, 0.15f);
   private static final Color VERDE_PANEL_SUPERIOR = new Color(23, 94, 48);
   private static final Color VERDE_PASTEL_CLARO = new Color(198, 241, 213);
   private static final Color VERDE_PASTEL_OSCURO = new Color(33, 131, 67);
   private static final Color MARRON_CLARITO = new Color(229, 194, 159);
+  private static final Color MARRON_CLARITO_HOVER = aclarar(MARRON_CLARITO, 0.15f);
   private static final Color MARRON_OSCURO = new Color(215, 184, 153);
+  private static final Color MARRON_OSCURO_HOVER = aclarar(MARRON_OSCURO, 0.15f);
   private static final Color CIAN = new Color(159, 159, 229);
   private static final Color VERDE = new Color(73, 209, 121);
   private static final Color ROJO = new Color(209, 73, 93);
@@ -26,12 +34,8 @@ public class Tablero {
   private final JFrame ventana;
   private final  JComboBox<Dificultad> reinicio;
   private final HashMap<String, ImageIcon> cacheImagenes = new HashMap<>();
-  private final Records registroRecords = new Records("records.txt");
-  private JPanel panelBanderillas;
-  private JPanel panelSuperior; 
-  private JPanel leftPanel;
+  private final Records registroRecords;
   private JButton [][] botones;
-  private JLabel etiquetaBanderillas;
   private JLabel imagen1;
   private JLabel imagen2;
   private JLabel labelTimer;
@@ -55,7 +59,8 @@ public class Tablero {
   /**
    * Inicializa la selección de dificultad
    */
-  public Tablero () {
+  public BuscaminasGUI (Records registroRecords) {
+    this.registroRecords = registroRecords;
     reinicio = crearComboBox();
     JPanel fondo = crearPantallaInicio();
 
@@ -162,7 +167,7 @@ public class Tablero {
         final int lado = Dificultad.FACIL.celda;
         for (int y = 0; y * lado < getHeight(); y++) {
           for (int x = 0; x * lado < getWidth(); x++) {
-            g.setColor((x + y) % 2 == 0 ? VERDE_CLARITO : VERDE_OSCURO);
+            g.setColor(colorTablero(y, x, VERDE_CLARITO, VERDE_OSCURO));
             g.fillRect(x * lado, y * lado, lado, lado);
           }
         }
@@ -173,7 +178,7 @@ public class Tablero {
   /**
    * Función auxiliar para crear los botones de las dificultades
    * @param color {@code Color} del botón
-   * @param dif {@code Records.Dificultad} del botón
+   * @param dif {@link Dificultad} del botón
    * @return el nuevo {@code JButton}
    */
   private JButton botonesDificultad(Color color, Dificultad dif) {
@@ -189,7 +194,7 @@ public class Tablero {
 
   /**
    * Función auxiliar para añadir los records de cada dificultad a la pantalla de inicio
-   * @param dif {@code Records.Dificultad} para el record
+   * @param dif {@link Dificultad} para el record
    * @return {@code JLabel} con el record para la dificultad dada
    */
   private JLabel etiquetasRecords(Dificultad dif){
@@ -201,7 +206,7 @@ public class Tablero {
 
   /**
    * Se inicializa el juego
-   * @param opcion dificultad seleccionada
+   * @param opcion {@link Dificultad} seleccionada
    */
   private void inicializar(Dificultad opcion) {
     ventana.getContentPane().removeAll(); //Limpio la ventana
@@ -230,13 +235,13 @@ public class Tablero {
     };
     botones = new JButton[tamano][tamano]; //Array con los botones (casillas)
 
-    panelSuperior = new JPanel(new BorderLayout()); 
-    etiquetaBanderillas = new JLabel("", JLabel.LEFT);
+    JPanel panelSuperior = new JPanel(new BorderLayout()); 
+    JLabel etiquetaBanderillas = new JLabel("", JLabel.LEFT);
+    JPanel panelBanderillas = new JPanel(new GridBagLayout());
+    JPanel leftPanel = new JPanel(new GridBagLayout());
     imagen1 = new JLabel();
     imagen2 = new JLabel();
-    panelBanderillas = new JPanel(new GridBagLayout());
     labelTimer = new JLabel("00:00", JLabel.CENTER);
-    leftPanel = new JPanel(new GridBagLayout());
 
     panelPrincipal.setPreferredSize(new Dimension(dimension, dimension));
 
@@ -273,7 +278,7 @@ public class Tablero {
       for (int j = 0; j < tamano; j++){
         final int fila = i, column = j;    //Necesario que sean final para usar el listener
         JButton boton = botones[i][j] = botonTablero();
-        boton.setBackground((i + j) % 2 == 0 ? VERDE_CLARITO : VERDE_OSCURO); //Color de las casillas
+        boton.setBackground(colorTablero(i, j, VERDE_CLARITO, VERDE_OSCURO)); //Color de las casillas
         boton.addMouseListener(click(fila, column));
         panelPrincipal.add(boton);
       }
@@ -296,7 +301,10 @@ public class Tablero {
         Color color = super.getBackground();
         ButtonModel model = getModel();
         if (color != null && model.isRollover() && !model.isPressed()) {
-          return aclarar(color, 0.15f);
+          if (color.equals(VERDE_CLARITO))  return VERDE_CLARITO_HOVER;
+          if (color.equals(VERDE_OSCURO))   return VERDE_OSCURO_HOVER;
+          if (color.equals(MARRON_CLARITO)) return MARRON_CLARITO_HOVER;
+          if (color.equals(MARRON_OSCURO))  return MARRON_OSCURO_HOVER;
         }
         return color;
       }
@@ -317,15 +325,15 @@ public class Tablero {
    * @return {@code true} si se puede clickar, {@code false} e.o.c.
    */
   private boolean esClickeable(MouseEvent e, int fila, int columna){
-    Casilla casilla = juego.getCasilla(fila, columna);
+    EstadoCasilla estado = juego.getEstado(fila, columna);
     if (SwingUtilities.isLeftMouseButton(e)){
-      return  casilla.esOculta();
+      return estado == EstadoCasilla.OCULTA;
     }
     if (SwingUtilities.isRightMouseButton(e)){
-      return (casilla.esOculta() || casilla.esBanderilla()) && !juego.getPrimerClick();
+      return (estado == EstadoCasilla.OCULTA || estado == EstadoCasilla.BANDERILLA) && !juego.getPrimerClick();
     }
     if (SwingUtilities.isMiddleMouseButton(e)){
-      return juego.getCasilla(fila, columna).esNumero();
+      return juego.getNum(fila, columna) > 0;
     }
     return false;
   }
@@ -369,25 +377,28 @@ public class Tablero {
    */
   private void manejarClickDesp(int fila, int columna){
     boolean primerClick = juego.getPrimerClick();
-    Resultado res = juego.clickDesp(fila, columna);
+    Jugada jugada = juego.clickDesp(fila, columna);
     if (primerClick){
       iniciarTimer();
     }
-    switch(res){
-      case SEGUIR: despejarCasilla(fila, columna); break;
+    jugadaDespejar(jugada);
+  }
 
-      case HUECO: despejarHuecos(); break;
-
+  /**
+   * Comprueba el resultado y despeja las casillas de la última jugada
+   * @param jugada {@link Jugada} a comprobar
+   */
+  private void jugadaDespejar(Jugada jugada){
+    despejarHuecos(jugada.despejadas());
+    switch(jugada.resultado()){
       case DERROTA:
-        despejarHuecos();
         desactivarTablero();
         finPartida(false); break;
       
       case VICTORIA:
-        despejarHuecos();
         desactivarTablero();
         finPartida(true); break;
-
+      
       default: break;
     }
   }
@@ -410,39 +421,26 @@ public class Tablero {
    * @param columna coordenada x
    */
   private void manejarClickCentral(int fila, int columna){
-    Resultado res = juego.clickCentral(fila, columna);
-    switch (res) {
-      case HUECO: despejarHuecos(); break;
-
-      case DERROTA: 
-        despejarHuecos(); 
-        desactivarTablero();
-        finPartida(false); break;
-
-      case VICTORIA: 
-        despejarHuecos();
-        desactivarTablero();
-        finPartida(true); break;
-
-      default: break;
-    }
+    Jugada jugada = juego.clickCentral(fila, columna);
+    jugadaDespejar(jugada);
   }
 
   /**
    * Asigna un String dependiendo del estado de la casilla
-   * @param casilla a convertir en String
-   * @return el String de la {@code casilla}
+   * @param fila
+   * @param columna
+   * @return el String de la {@link core.Casilla Casilla}
    */
-  private String estadoToStr(Casilla casilla){
-    switch(casilla.getEstado()){
+  private String estadoToStr(int fila, int columna){
+    switch(juego.getEstado(fila, columna)){
       case FALLO: return "❌";
       case BANDERILLA: return "🚩";
       case OCULTA: return "";
       case VISIBLE: 
-        if (casilla.hayMina()){
+        if (juego.esMina(fila, columna)){
           return "💣";
         }
-        int minasVecinas = casilla.getNum();
+        int minasVecinas = juego.getNum(fila, columna);
         return (minasVecinas == 0) ? "" : minasVecinas + "";
       default: return null;
     }
@@ -455,20 +453,20 @@ public class Tablero {
    */
   private void pintarCasilla(int fila, int columna) {
     JButton boton = botones[fila][columna];
-    String txt = estadoToStr(juego.getCasilla(fila, columna));
+    String txt = estadoToStr(fila, columna);
     boton.setText(txt);
     boton.setForeground(addColorText(txt));
   }
 
   /**
-   * Despeja la {@code Casilla} (x,y) y le cambia el {@code Color} y el número a su botón
+   * Despeja la {@link core.Casilla Casilla} (x,y) y le cambia el {@code Color} y el número a su botón
    * @param fila cordenada y
    * @param columna coordenada x
    */
   private void despejarCasilla (int fila, int columna){
     pintarCasilla(fila, columna);
     botones[fila][columna].setBackground(getColor(fila, columna));
-    if (juego.getCasilla(fila, columna).esVacia()){
+    if (juego.getNum(fila, columna) == 0 && !juego.esMina(fila, columna)){
       ((ModeloCasilla) botones[fila][columna].getModel()).bloquear();
     }
   }
@@ -485,10 +483,11 @@ public class Tablero {
   }
 
   /**
-   * Recorre la lista de {@code Casilla} modificadas en un hueco
+   * Recorre la lista de {@link core.Casilla Casilla} modificadas en la jugada
+   * @param despejados lista con los {@code Point} del tablero despejados
    */
-  private void despejarHuecos() { 
-    for(Point punto : juego.getList()){
+  private void despejarHuecos(List<Point> despejados) { 
+    for(Point punto : despejados){
       despejarCasilla(punto.y, punto.x);            
     }
     numBanderillas();
@@ -496,29 +495,32 @@ public class Tablero {
 
   /**
    * Da {@code Color} a las casillas despejadas
-   * @param x coordenada x
-   * @param y coordenada y
+   * @param fila coordenada y
+   * @param columna coordenada x
    * @return {@code Color} de la casilla (x,y)
    */
-  private Color getColor (int y, int x) { 
-    Casilla casilla = juego.getCasilla(y, x);
-    if (casilla.hayMina() || casilla.esBanderilla() || casilla.esFallo()) {
-      return (x + y) % 2 == 0 ? VERDE_CLARITO : VERDE_OSCURO;
+  private Color getColor (int fila, int columna) { 
+    EstadoCasilla estado = juego.getEstado(fila, columna);
+    if (juego.esMina(fila, columna) || estado == EstadoCasilla.BANDERILLA || estado == EstadoCasilla.FALLO) {
+      return colorTablero(fila, columna, VERDE_CLARITO, VERDE_OSCURO);
     }
-    return (x + y) % 2 == 0 ? MARRON_CLARITO : MARRON_OSCURO;
+    return colorTablero(fila, columna, MARRON_CLARITO, MARRON_OSCURO);
   }
 
   /**
    * Aclara un color
-   * @param c color original
+   * @param c {@code Color} original
    * @param factor entre 0 (igual) y 1 (blanco)
    * @return el {@code Color} aclarado
    */
   private static Color aclarar(Color c, float factor) {
-    int r = (int) (c.getRed()   + (255 - c.getRed())   * factor);
-    int g = (int) (c.getGreen() + (255 - c.getGreen()) * factor);
-    int b = (int) (c.getBlue()  + (255 - c.getBlue())  * factor);
-    return new Color(r, g, b);
+    if (c != null && factor >= 0f && factor <= 1f){
+      int r = (int) (c.getRed()   + (255 - c.getRed())   * factor);
+      int g = (int) (c.getGreen() + (255 - c.getGreen()) * factor);
+      int b = (int) (c.getBlue()  + (255 - c.getBlue())  * factor);
+      return new Color(r, g, b);
+    }
+    return c;
   }
 
   /**
@@ -538,6 +540,18 @@ public class Tablero {
       case "6": return AZUL;
       default: return Color.BLACK;
     }
+  }
+
+  /**
+   * Función auxiliar para dar el patrón a las casillas de tablero de ajedrez
+   * @param fila coordenada y
+   * @param columna coordenada x
+   * @param claro primer {@code Color}
+   * @param oscuro segundo {@code Color}
+   * @return el {@code Color} que toque dependiendo de su posición (x,y)
+   */
+  private static Color colorTablero(int fila, int columna, Color claro, Color oscuro) {
+    return (fila + columna) % 2 == 0 ? claro : oscuro;
   }
 
   /**
@@ -584,7 +598,7 @@ public class Tablero {
     if (cacheImagenes.containsKey(path)) {
       return cacheImagenes.get(path);
     }
-    java.net.URL imgURL = Tablero.class.getResource(path);
+    java.net.URL imgURL = BuscaminasGUI.class.getResource(path);
     if (imgURL == null) {
       System.err.println("Couldn't find file: " + path);
       return null;
@@ -622,12 +636,11 @@ public class Tablero {
 
     if (!fin) { //Caso en el que se ha perdido
       labelTimer.setText("___"); //Si se pierde, el tiempo sale "___"
-      record.setText(Records.toStr(registroRecords.getRecord(dificultad)));
     }
     else {
-      String mejor = registroRecords.comprobarRecord(dificultad, segundos);
-      record.setText(mejor);
+      registroRecords.registrarRecord(dificultad, segundos); //Comprueba el nuevo record
     }
+    record.setText(Records.toStr(registroRecords.getRecord(dificultad)));
 
     labelTimer.setForeground(Color.BLACK);
     record.setFont(new Font("Bauhaus 93", Font.BOLD, 32));
@@ -694,18 +707,21 @@ public class Tablero {
       setPressed(activar);
     }
 
+    // El rollover es cuando el ratón está encima del botón
     @Override public void setRollover(boolean b) { 
       if (!bloqueado) {
         super.setRollover(b); 
       }
     } 
 
+    // El armado permite que se active la action del botón
     @Override public void setArmed(boolean b) { 
       if (!bloqueado) {
         super.setArmed(b); 
       }
     }
 
+    // El presionado cambia visualmente el botón para que pareza que está siendo presionado
     @Override public void setPressed(boolean b)  { 
       if (!bloqueado) {
         super.setPressed(b); 
