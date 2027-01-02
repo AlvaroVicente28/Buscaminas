@@ -3,12 +3,14 @@ package core;
 import static org.junit.jupiter.api.Assertions.*;
 import org.junit.jupiter.api.Test;
 
+import core.Casilla.EstadoCasilla;
+
 public class CasillaTest {
   
   @Test 
   void testConstructor() {
     Casilla casilla = new Casilla();
-    assertTrue(casilla.esOculta());
+    assertTrue(casilla.getEstado() == EstadoCasilla.OCULTA);
     assertFalse(casilla.hayMina());
     assertFalse(casilla.esFallo());
     assertEquals(0, casilla.getNum());
@@ -170,6 +172,15 @@ public class CasillaTest {
   @Test 
   void testFalloRevela() {
     Casilla casilla = new Casilla();
+    casilla.setFallo();
+    assertTrue(casilla.esVisible());
+    assertFalse(casilla.esFallo());
+  }
+
+  @Test
+  void testFalloDespejada() {
+    Casilla casilla = new Casilla();
+    casilla.setVisible();
     casilla.setFallo();
     assertTrue(casilla.esVisible());
     assertFalse(casilla.esFallo());

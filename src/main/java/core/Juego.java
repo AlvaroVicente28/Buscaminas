@@ -10,6 +10,7 @@ import java.util.Random;
 import core.Casilla.EstadoCasilla;
 
 public class Juego {
+  private final long seed;
   private final Casilla[][] tablero;
   private final int casillasFin;
   private final int minas;
@@ -18,6 +19,9 @@ public class Juego {
   private boolean primerClick = true;
   private boolean terminado = false;
   private int casillasDespejadas;
+  private long tiempoActal;
+  private long tiempoTotal;
+  private boolean pausa = false;
 
   /**
    * Constructor
@@ -44,6 +48,7 @@ public class Juego {
     if (minas + 9 > tamano * tamano){
       throw new IllegalArgumentException("Parámetros de juego inválidos: No hay espacio para las minas (minas + 9 > tamano * tamano)");
     }
+    this.seed = seed;
     this.minas = minas;
     casillasFin = tamano * tamano - minas;
     banderillas = minas;
@@ -55,6 +60,14 @@ public class Juego {
         tablero[i][j] = new Casilla();
       }
     }
+  }
+
+  /**
+   * Función auxiliar para saber la semilla que ha generado el tablero
+   * @return la semilla del juego
+   */
+  protected long getSeed() {
+    return seed;
   }
 
   /**
@@ -74,7 +87,7 @@ public class Juego {
     List<Point> despejadas = new ArrayList<>();
     Casilla casilla = getCasilla(fila, columna); 
     //Caso en el que se pulsa una casilla no valida para despejar
-    if (!casilla.esOculta() || terminado){
+    if (!casilla.esOculta() || pausa || terminado){
       return new Jugada(Resultado.NADA, despejadas);
     }
     //Caso en el que se pulsa una mina
@@ -88,6 +101,7 @@ public class Juego {
       ponerMinas();
       excluirInicio(fila, columna, false);
       ponerNumeros();
+      iniciarTimer();
     }
     despejarCasilla(casilla);
     despejadas.add(new Point(columna, fila));
@@ -116,7 +130,7 @@ public class Juego {
   public boolean clickBanderilla(int fila, int columna) {
     Casilla casilla = getCasilla(fila, columna);
     //No se pone banderilla si no se ha despejado con el primer click o si la partida ha terminado
-    if (primerClick || casilla.esVisible() || terminado){ 
+    if (primerClick || casilla.esVisible() || pausa || terminado){ 
       return false;
     }
     //Caso en el que la casilla ya tiene una banderilla
@@ -151,7 +165,7 @@ public class Juego {
     List<Point> despejadas = new ArrayList<>();
     Casilla casilla = getCasilla(fila, columna);
     int num = casilla.getNum();
-    if (!casilla.esVisible() || num == 0 || num != contarBanderillas(fila, columna) || terminado){
+    if (!casilla.esVisible() || num == 0 || num != contarBanderillas(fila, columna) || pausa || terminado){
       return new Jugada(Resultado.NADA, despejadas);
     }
     for (Point puntoVecino : puntosVecinos(fila, columna)){
@@ -167,7 +181,7 @@ public class Juego {
         }
       }
     }
-    return (victoria()) ? new Jugada(Resultado.VICTORIA, despejadas) : new Jugada(Resultado.HUECO, despejadas);
+    return (despejadas.isEmpty()) ? new Jugada(Resultado.NADA, despejadas) : (victoria()) ? new Jugada(Resultado.VICTORIA, despejadas) : new Jugada(Resultado.HUECO, despejadas);
   }
 
   /**
@@ -385,10 +399,43 @@ public class Juego {
   }
 
   /**
+   * Inicia el timer tiempoActual
+   */
+  private void iniciarTimer() {
+    tiempoActal = System.nanoTime();
+    pausa = false;
+  }
+
+  /**
+   * Pausa el timer interno
+   * @return {@code true} si se ha podido pausar, {@code false} e.o.c.
+   */
+  public boolean pausar() {
+    if (primerClick || pausa || terminado){
+      return false;
+    }
+    pausa = true;
+    tiempoTotal += System.nanoTime() - tiempoActal;
+    return true;
+  }
+
+  /**
+   * Despausa el timer interno
+   * @return {@code true} si se ha podido despausar, {@code false} e.o.c.
+   */
+  public boolean despausar() {
+    if (primerClick || !pausa){
+      return false;
+    }
+    iniciarTimer();
+    return true;
+  }
+
+  /**
    * Comprueba si se ha hecho algun click que despeje alguna casilla
    * @return primerClick
    */
-  public boolean getPrimerClick(){
+  public boolean getPrimerClick() {
     return primerClick;
   }
 
@@ -412,9 +459,12 @@ public class Juego {
    * Devuelve el número de minas vecinas que tiene la casilla en la posición (x,y)
    * @param fila coordenada y
    * @param columna coordenada x
-   * @return número de minas vecinas
+   * @return número de minas vecinas, o {@code -1} si la casilla no es visible
    */
   public int getNum(int fila, int columna) {
+    if (!getCasilla(fila, columna).esVisible()){
+      return -1;
+    }
     return getCasilla(fila, columna).getNum();
   }
 
@@ -439,12 +489,40 @@ public class Juego {
     return casilla.esVisible() && casilla.hayMina();
   }
 
+  /**
+   * Getter del tiempo de partida
+   * @return timer de la partida
+   */
+  public int getTiempo() {
+    long res = tiempoTotal;
+    if (!pausa && !primerClick && !terminado){
+      res += System.nanoTime() - tiempoActal;
+    }
+    return (int) (res / 1_000_000_000L);
+  }
+
   @Override 
   public String toString(){
     String res = "";
     for (int i = 0; i < tablero.length; i++){
       for(int j = 0; j < tablero[i].length; j++){
         res += tablero[i][j].toString() + "\t";
+      }
+      res += "\n";
+    }
+    return res;
+  }
+
+  /**
+   * Función extra para ver todo el tablero despejado
+   * @return un {@code String} del tablero revelado con el formato de {@link Juego#toString()} y {@link Casilla#toString()}
+   */
+  protected String toStringDebug() {
+    String res = "";
+    for (int i = 0; i < tablero.length; i++) {
+      for (int j = 0; j < tablero[i].length; j++) {
+        Casilla casilla = tablero[i][j];
+        res += (casilla.hayMina() ? '*' : (casilla.getNum() == 0 ? '.' : ("" + casilla.getNum()))) + "\t";
       }
       res += "\n";
     }

@@ -12,6 +12,7 @@ import java.awt.event.*;
 import java.awt.image.BufferedImage;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Random;
 
 public class BuscaminasGUI {
   private static final Color VERDE_CLARITO = new Color(93, 209, 73);
@@ -42,7 +43,6 @@ public class BuscaminasGUI {
   private Juego juego;
   private Timer timer;
   private Dificultad dificultad;
-  private int segundos;
   private static final String[] rutas = {
     "/Imagenes/Cero.png", 
     "/Imagenes/Uno.png", 
@@ -71,6 +71,15 @@ public class BuscaminasGUI {
     ventana.getContentPane().setPreferredSize(new Dimension(1080, 720));
     ventana.pack();
     ventana.setLocationRelativeTo(null); //OBS: si se llama despues de darle tamaño se centra
+    ventana.addWindowListener(new WindowAdapter() {
+      @Override
+      public void windowClosing(WindowEvent e) {
+        if (timer != null) {
+          timer.stop();
+        }
+      }
+    });
+    
     //Icono de la ventana
     java.net.URL iconURL = getClass().getResource("/Imagenes/Buscaminas_Icono.png");
     if (iconURL == null) {
@@ -121,7 +130,7 @@ public class BuscaminasGUI {
       protected void paintComponent(Graphics g) {
         Graphics2D g2 = (Graphics2D) g;
         g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-        g2.setColor(new Color(255, 255, 255, 225));
+        g2.setColor(new Color(255, 255, 255, 255));
         g2.fillRoundRect(0, 0, getWidth(), getHeight(), 40, 40);
         super.paintComponent(g);
       }
@@ -160,15 +169,23 @@ public class BuscaminasGUI {
    * @return {@code JPanel} con la cuadricula como fondo
    */
   private JPanel crearFondo() {
+    Random random = new Random();
     return new JPanel(new GridBagLayout()) {
       @Override
       protected void paintComponent(Graphics g) {
         super.paintComponent(g);
         final int lado = Dificultad.FACIL.celda;
+        g.setFont(new Font("Dialog", 0, lado));
         for (int y = 0; y * lado < getHeight(); y++) {
           for (int x = 0; x * lado < getWidth(); x++) {
             g.setColor(colorTablero(y, x, VERDE_CLARITO, VERDE_OSCURO));
             g.fillRect(x * lado, y * lado, lado, lado);
+            if (random.nextDouble() <= 0.025d){
+              int drawX = x * lado + Math.max(0, (lado - g.getFontMetrics().stringWidth("🚩"))/2); //offsets para centrar las banderillas en las casillas
+              int drawY = y * lado + lado - lado/8;
+              g.setColor(ROJO);
+              g.drawString("🚩", drawX, drawY);
+            }
           }
         }
       }
@@ -236,9 +253,11 @@ public class BuscaminasGUI {
     botones = new JButton[tamano][tamano]; //Array con los botones (casillas)
 
     JPanel panelSuperior = new JPanel(new BorderLayout()); 
+    JPanel panelCentro = new JPanel(new FlowLayout(FlowLayout.CENTER, 30, 0)); // respeta el tamaño de cada uno
     JLabel etiquetaBanderillas = new JLabel("", JLabel.LEFT);
     JPanel panelBanderillas = new JPanel(new GridBagLayout());
     JPanel leftPanel = new JPanel(new GridBagLayout());
+    JButton pausa = new JButton();
     imagen1 = new JLabel();
     imagen2 = new JLabel();
     labelTimer = new JLabel("00:00", JLabel.CENTER);
@@ -250,7 +269,11 @@ public class BuscaminasGUI {
     panelSuperior.setBackground(VERDE_PANEL_SUPERIOR);
     panelSuperior.add(leftPanel, BorderLayout.WEST);
     panelSuperior.add(panelBanderillas, BorderLayout.EAST);
-    panelSuperior.add(labelTimer, BorderLayout.CENTER);
+    panelSuperior.add(panelCentro, BorderLayout.CENTER);
+
+    panelCentro.setOpaque(false);
+    panelCentro.add(labelTimer);
+    panelCentro.add(pausa);
 
     etiquetaBanderillas.setPreferredSize(new Dimension(60, 60));
     etiquetaBanderillas.setIcon(getImageIcon("/Imagenes/Banderilla.png", 50, 50));
@@ -270,6 +293,23 @@ public class BuscaminasGUI {
     leftPanel.add(reinicio);
     leftPanel.setBackground(VERDE_PANEL_SUPERIOR);
     leftPanel.setPreferredSize(panelBanderillas.getPreferredSize()); //Pilla el mismo tamaño para que sea simetrico
+
+    pausa.setText("||");
+    pausa.setOpaque(false);
+    pausa.setFocusable(false);
+    pausa.setMargin(new Insets(0, 0, 0, 0)); //El boton no tine margenes, ocupa toda la casilla
+    pausa.setBorderPainted(false); //Le quito el borde para que no parezca un botón
+    pausa.setPreferredSize(new Dimension(45, 40));
+    pausa.addActionListener(e -> {
+      if (juego.pausar()) {
+        panelPrincipal.setVisible(false); //Oculta el tablero
+        pausa.setText("▶");
+      } 
+      else if (juego.despausar()) {
+        panelPrincipal.setVisible(true); //Vuelve a hacer visible el tablero
+        pausa.setText("||");
+      }
+    });
 
     numBanderillas();
 
@@ -466,7 +506,7 @@ public class BuscaminasGUI {
   private void despejarCasilla (int fila, int columna){
     pintarCasilla(fila, columna);
     botones[fila][columna].setBackground(getColor(fila, columna));
-    if (juego.getNum(fila, columna) == 0 && !juego.esMina(fila, columna)){
+    if (juego.getNum(fila, columna) == 0){
       ((ModeloCasilla) botones[fila][columna].getModel()).bloquear();
     }
   }
@@ -558,19 +598,8 @@ public class BuscaminasGUI {
    * Inicia el cronometro de la partida
    */
   private void iniciarTimer(){
-    segundos = 0;
-    timer = new Timer(1000, e -> { // Cada 1 segundo
-      segundos++;
-      actualizarTimer();
-    });
+    timer = new Timer(200, e -> labelTimer.setText(Records.toStr(juego.getTiempo())));
     timer.start();
-  }
-
-  /**
-   * Pone el tiempo actual formateado
-   */
-  private void actualizarTimer(){
-    labelTimer.setText(Records.toStr(segundos));
   }
 
   /**
@@ -633,21 +662,22 @@ public class BuscaminasGUI {
     JButton salir = new JButton("Salir");
     JLabel mensaje = new JLabel(msg, JLabel.CENTER);
     JLabel record = new JLabel("00:00", JLabel.CENTER);
+    JLabel tiempo = new JLabel(fin ? labelTimer.getText() : "___", JLabel.CENTER);
 
-    if (!fin) { //Caso en el que se ha perdido
-      labelTimer.setText("___"); //Si se pierde, el tiempo sale "___"
-    }
-    else {
-      registroRecords.registrarRecord(dificultad, segundos); //Comprueba el nuevo record
+    if (fin) { //Caso en el que se ha ganado la partida
+      registroRecords.registrarRecord(dificultad, juego.getTiempo()); //Comprueba el nuevo record
     }
     record.setText(Records.toStr(registroRecords.getRecord(dificultad)));
 
-    labelTimer.setForeground(Color.BLACK);
+    tiempo.setFont(labelTimer.getFont());
+    tiempo.setForeground(Color.BLACK);
+    tiempo.setBorder(labelTimer.getBorder());
+
     record.setFont(new Font("Bauhaus 93", Font.BOLD, 32));
     record.setForeground(Color.BLACK);
     record.setBorder(BorderFactory.createEmptyBorder(10, 0, 0, 0)); //Para que quede centrado verticalmente
 
-    tiempos.add(labelTimer);
+    tiempos.add(tiempo);
     tiempos.add(record);
 
     mensaje.setFont(new Font("Dialog", Font.BOLD, 18));

@@ -12,10 +12,22 @@ import gui.Dificultad;
 public class RecordsTest {
 
   @TempDir
-  Path carpeta; // carpeta temporal: los tests no tocan tu records.txt
+  Path carpeta; // carpeta temporal
  
   private String ruta() {
     return carpeta.resolve("records.txt").toString();
+  }
+
+  @Test
+  void testRutaInvalida() {
+    Records records = assertDoesNotThrow(() -> new Records("error"));
+    assertEquals(-1, records.getRecord(Dificultad.FACIL));
+  }
+
+  @Test
+  void testRutaIlegible(@TempDir Path dir) {
+    Records records = assertDoesNotThrow(() -> new Records(dir.toString()));
+    assertEquals(-1, records.getRecord(Dificultad.FACIL));
   }
 
   @Test 
@@ -92,5 +104,12 @@ public class RecordsTest {
     primero.registrarRecord(Dificultad.NORMAL, 95);
     Records segundo = new Records(ruta()); 
     assertEquals(95, segundo.getRecord(Dificultad.NORMAL));
+  }
+
+  @Test
+  void testErrorAlGuardar(@TempDir Path dir) {
+    Records records = new Records(dir.toString());
+    assertDoesNotThrow(() -> records.registrarRecord(Dificultad.FACIL, 30));
+    assertEquals(30, records.getRecord(Dificultad.FACIL)); 
   }
 }

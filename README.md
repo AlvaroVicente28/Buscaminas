@@ -2,8 +2,10 @@
 ![Java](https://img.shields.io/badge/java-%23ED8B00.svg?style=for-the-badge&logo=openjdk&logoColor=white)
 ![Maven](https://img.shields.io/badge/Maven-C71A36?style=for-the-badge&logo=apachemaven&logoColor=white)
 ![JUnit](https://img.shields.io/badge/JUnit5-25A162?style=for-the-badge&logo=junit5&logoColor=white)
+![JaCoCo](https://img.shields.io/badge/JaCoCo-BB0A30?style=for-the-badge&logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSJ3aGl0ZSIgc3Ryb2tlLXdpZHRoPSI0Ij48cGF0aCBkPSJNMyAxMmw2IDZMMjEgNiIvPjwvc3ZnPg%3D%3D)
 ![Swing](https://img.shields.io/badge/GUI-Swing-blue?style=for-the-badge)
 ![Licencia](https://img.shields.io/github/license/AlvaroVicente28/Buscaminas?style=for-the-badge)
+<!-- ![JaCoCo](https://img.shields.io/badge/Coverage-JaCoCo-BB0A30?style=for-the-badge) -->
 
 Una implementación con interfaz gráfica para jugar al buscaminas hecha en Java usando Swing.
 
@@ -42,7 +44,7 @@ Las imágenes utilizadas en el juego (números, banderilla e icono de la aplicac
 - `src/main/java/core/Casilla.java` — Modelo de cada casilla del tablero
 - `src/main/java/core/Juego.java` — Lógica del juego
 - `src/main/java/core/Records.java` — Gestor de los records en cada dificultad
-- `src/main/java/gui/Tablero.java` — Interfaz gráfica
+- `src/main/java/gui/BuscaminasGUI.java` — Interfaz gráfica
 - `src/main/java/gui/Dificultad.java` — Enum para las 3 dificultades
 - `src/main/resources/Imagenes/` — Recursos gráficos del juego
 - `src/main/java/App.java` — Main
@@ -69,12 +71,18 @@ java -jar target/Buscaminas.jar
 
 ## Tests
 
-El proyecto incluye tests con JUnit 5 que cubren el modelo de casilla y el registro de récords. Para ejecutarlos:
+El proyecto incluye tests con JUnit 5 que cubren el modelo de casilla, la lógica del juego y el registro de récords. Para ejecutarlos:
 
 **Linux / macOS y Windows**
 ```bash
 ./mvnw test
 ```
+
+### JaCoCo
+
+La cobertura de los tests se mide con [JaCoCo](https://www.jacoco.org/jacoco/). El informe se genera al ejecutar los tests, en `target/site/jacoco/index.html`.
+
+La gui (Swing) no tiene los tests automáticos.
 
 
 ## Licencia
