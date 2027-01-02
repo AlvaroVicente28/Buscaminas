@@ -220,7 +220,7 @@ public class Juego {
    */
   private boolean victoria (){
     if (casillasDespejadas == casillasFin){
-      terminado = true;
+      terminar();
       return true;
     }
     return false;
@@ -235,10 +235,18 @@ public class Juego {
   private boolean derrota (Casilla casilla, List<Point> despejadas){
     if (casilla.hayMina()) {
       despejarTablero(despejadas);
-      terminado = true;
+      terminar();
       return true;
     }
     return false;
+  }
+
+  /**
+   * Función auxiliar para parar el timer al terminar la partida
+   */
+  private void terminar() {
+    tiempoTotal += System.nanoTime() - tiempoActal;
+    terminado = true;
   }
 
   /**
